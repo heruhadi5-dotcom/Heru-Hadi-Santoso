@@ -1,1 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asesmen Interaktif PPKn SMA</title>
+    <style>
+        :root {
+            --primary: #b91c1c; /* Merah Garuda */
+            --primary-dark: #991b1b;
+            --secondary: #1e293b;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --correct: #15803d;
+            --correct-bg: #dcfce7;
+            --wrong: #b91c1c;
+            --wrong-bg: #fee2e2;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--secondary); margin: 0; padding: 20px; line-height: 1.6; }
+        .container { max-width: 850px; margin: 0 auto; }
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; padding: 25px; border-radius: 12px; text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 25px;
+        }
+        header h1 { margin: 0 0 8px 0; font-size: 1.8rem; }
+        header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+        .card {
+            background: var(--card); padding: 25px; border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+            border-radius: 8px; font-size: 1rem;
+        }
+        .btn {
+            background: var(--primary); color: white; border: none; padding: 12px 24px;
+            border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s; display: inline-block; width: 100%;
+        }
+        .btn:hover { background: var(--primary-dark); }
+        .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        .progress-bar {
+            width: 100%; background: #e2e8f0; height: 10px; border-radius: 5px;
+            margin-bottom: 20px; overflow: hidden;
+        }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
+        .question-box { margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid #e2e8f0; }
+        .question-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 12px; }
+        .options label {
+            display: block; padding: 10px 14px; margin-bottom: 8px;
+            border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .options label:hover { background: #f1f5f9; }
+        .options input[type="radio"] { margin-right: 10px; transform: scale(1.1); }
+        .hidden { display: none; }
+        
+        /* Hasil & Pembahasan */
+        .score-banner {
+            text-align: center; padding: 25px; background: #f1f5f9;
+            border-radius: 10px; margin-bottom: 20px; border: 2px solid var(--primary);
+        }
+        .score-number { font-size: 3rem; font-weight: 800; color: var(--primary); margin: 5px 0; }
+        .review-item {
+            padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 5px solid #cbd5e1;
+        }
+        .review-correct { background: var(--correct-bg); border-left-color: var(--correct); }
+        .review-wrong { background: var(--wrong-bg); border-left-color: var(--wrong); }
+        .explanation {
+            margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,0.15);
+            font-size: 0.92rem;
+        }
+        .status-msg {
+            margin-top: 15px; padding: 12px; border-radius: 8px; text-align: center; font-weight: 600;
+        }
+    </style>
+</head>
+<body>
 
+<div class="container">
+    <header>
+        <h1>ASESMEN SUMATIF PPKn SMA</h1>
+        <p>Pancasila, UUD NRI 1945, Bhinneka Tunggal Ika, dan NKRI (30 Soal)</p>
+    </header>
+
+    <!-- Halaman Identitas Siswa -->
+    <div id="intro-section" class="card">
+        <h2>Identitas Peserta Didik</h2>
+        <p>Silakan lengkapi data diri sebelum memulai asesmen. Hasil nilai dan rincian jawaban akan otomatis dikirimkan ke email guru.</p>
+        <div class="form-group">
+            <label for="student-name">Nama Lengkap</label>
+            <input type="text" id="student-name" placeholder="Contoh: Budi Santoso" required>
+        </div>
+        <div class="form-group">
+            <label for="student-class">Kelas</label>
+            <select id="student-class">
+                <option value="X">Kelas X</option>
+                <option value="XI">Kelas XI</option>
+                <option value="XII">Kelas XII</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="student-absen">Nomor Absen</label>
+            <input type="number" id="student-absen" placeholder="Contoh: 12" required>
+        </div>
+        <button class="btn" onclick="startQuiz()">Mulai Mengerjakan Asesmen</button>
+    </div>
+
+    <!-- Halaman Soal -->
+    <div id="quiz-section" class="card hidden">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 600;">
+            <span id="display-identity"></span>
+            <span id="progress-text">Terjawab: 0 / 30</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        
+        <form id="quiz-form"></form>
+        
+        <button type="button" class="btn" id="submit-btn" onclick="submitQuiz()">Kumpulkan & Kirim Hasil ke Guru</button>
+    </div>
+
+    <!-- Halaman Hasil & Pembahasan -->
+    <div id="result-section" class="card hidden">
+        <div class="score-banner">
+            <div>Skor Akhir Anda</div>
+            <div class="score-number" id="final-score">0</div>
+            <div id="score-detail"></div>
+            <div id="email-status" class="status-msg">Sedang mengirim hasil ke email guru...</div>
+        </div>
+        <h3>Kunci Jawaban & Pembahasan Lengkap</h3>
+        <div id="review-container"></div>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // KONFIGURASI EMAIL GURU (GANTI URL DI BAWAH DENGAN ENDPOINT FORMSPREE ANDA)
+    // =========================================================================
+    const FORMSPREE_ENDPOINT = "https://formspree.io/f/GANTI_DENGAN_ENDPOINT_FORMSPREE_ANDA";
+
+    // BANK 30 SOAL PPKn SMA (SOAL, PILIHAN, KUNCI INDEKS 0-3, PEMBAHASAN)
+    const questions = [
+        {
+            q: "1. Nilai-nilai Pancasila yang bersifat tetap, tidak berubah, dan menjadi pedoman dasar penyelenggaraan negara disebut nilai...",
+            options: ["Instrumental", "Praksis", "Dasar", "Normatif"],
+            answer: 2,
+            explanation: "Nilai dasar adalah hakikat kelima sila Pancasila yang bersifat universal dan tetap, sedangkan nilai instrumental adalah penjabarannya dalam peraturan perundang-undangan, dan nilai praksis adalah penerapannya dalam kehidupan sehari-hari."
+        },
+        {
+            q: "2. Lembaga negara yang berwenang mengubah dan menetapkan Undang-Undang Dasar Negara Republik Indonesia Tahun 1945 adalah...",
+            options: ["DPR", "MPR", "Presiden", "Mahkamah Konstitusi"],
+            answer: 1,
+            explanation: "Berdasarkan Pasal 3 ayat (1) UUD NRI Tahun 1945, Majelis Permusyawaratan Rakyat (MPR) berwenang mengubah dan menetapkan Undang-Undang Dasar."
+        },
+        {
+            q: "3. Asas kewarganegaraan yang menentukan kewarganegaraan seseorang berdasarkan tempat kelahirannya disebut asas...",
+            options: ["Ius Sanguinis", "Ius Soli", "Bipatride", "Apatride"],
+            answer: 1,
+            explanation: "Ius Soli (hukum tempat kelahiran) menentukan kewarganegaraan berdasarkan negara tempat seseorang dilahirkan, sedangkan Ius Sanguinis berdasarkan keturunan/pertalian darah."
+        },
+        {
+            q: "4. Hak asasi manusia tidak dapat dibagi, dicabut, maupun diserahkan kepada orang lain. Sifat HAM ini dikenal dengan istilah...",
+            options: ["Universal", "Hakiki", "Tidak dapat dicabut (Inalienable)", "Tidak dapat dibagi (Indivisible)"],
+            answer: 2,
+            explanation: "Inalienable berarti HAM tidak dapat dicabut atau dihilangkan oleh siapa pun karena melekat sejak manusia lahir."
+        },
+        {
+            q: "5. Pembagian kekuasaan secara horizontal di tingkat pusat menurut UUD NRI Tahun 1945 mencakup kekuasaan konstitutif, eksekutif, legislatif, yudikatif, eksaminatif, dan moneter. Lembaga yang memegang kekuasaan eksaminatif adalah...",
+            options: ["Mahkamah Agung", "Bank Indonesia", "Badan Pemeriksa Keuangan (BPK)", "Komisi Yudisial"],
+            answer: 2,
+            explanation: "Kekuasaan eksaminatif/inspektif adalah kekuasaan yang berhubungan dengan penyelenggaraan pemeriksaan atas pengelolaan dan tanggung jawab keuangan negara yang dijalankan oleh BPK (Pasal 23E UUD 1945)."
+        },
+        {
+            q: "6. Dalam sistem pemerintahan presidensial di Indonesia, Presiden berkedudukan sebagai...",
+            options: ["Kepala Negara saja", "Kepala Pemerintahan saja", "Kepala Negara sekaligus Kepala Pemerintahan", "Mandataris MPR"],
+            answer: 2,
+            explanation: "Dalam sistem presidensial, Presiden memegang dua fungsi sekaligus yakni sebagai Kepala Negara (simbol kedaulatan) dan Kepala Pemerintahan (pemegang kekuasaan eksekutif)."
+        },
+        {
+            q: "7. Upaya menguji peraturan perundang-undangan di bawah undang-undang terhadap undang-undang dilakukan oleh lembaga...",
+            options: ["Mahkamah Konstitusi", "Mahkamah Agung", "Komisi Yudisial", "DPR"],
+            answer: 1,
+            explanation: "Sesuai Pasal 24A UUD 1945, Mahkamah Agung (MA) berwenang menguji peraturan perundang-undangan di bawah UU terhadap UU. Sedangkan MK menguji UU terhadap UUD."
+        },
+        {
+            q: "8. Semboyan 'Bhinneka Tunggal Ika' pertama kali ditulis oleh Mpu Tantular dalam kitab...",
+            options: ["Negarakertagama", "Sutasoma", "Arjunawiwaha", "Pararaton"],
+            answer: 1,
+            explanation: "Semboyan Bhinneka Tunggal Ika diambil dari kutipan Kakawin Sutasoma karangan Mpu Tantular pada masa Kerajaan Majapahit."
+        },
+        {
+            q: "9. Ancaman di bidang sosial budaya yang datang dari luar negeri akibat globalisasi antara lain adalah...",
+            options: ["Agresi militer", "Spionase siber", "Gaya hidup konsumtif dan individualisme", "Penyelundupan narkoba"],
+            answer: 2,
+            explanation: "Gaya hidup konsumtif, hedonisme, dan individualisme merupakan bentuk ancaman nonmiliter di dimensi sosial budaya yang dapat melunturkan nilai gotong royong."
+        },
+        {
+            q: "10. Pasal 27 ayat (3) UUD NRI Tahun 1945 menyatakan bahwa setiap warga negara berhak dan wajib ikut serta dalam upaya...",
+            options: ["Pertahanan dan keamanan negara", "Pembelaan negara", "Memajukan kebudayaan nasional", "Mendapatkan pendidikan"],
+            answer: 1,
+            explanation: "Pasal 27 ayat (3) mengatur tentang hak dan kewajiban warga negara dalam upaya pembelaan negara, sedangkan Pasal 30 ayat (1) mengatur tentang usaha pertahanan dan keamanan negara."
+        },
+        {
+            q: "11. Sistem pertahanan dan keamanan negara Indonesia yang melibatkan seluruh warga negara, wilayah, dan sumber daya nasional lainnya disebut...",
+            options: ["Sishankamrata", "Wawasan Nusantara", "Ketahanan Nasional", "Bela Negara"],
+            answer: 0,
+            explanation: "Sishankamrata (Sistem Pertahanan dan Keamanan Rakyat Semesta) menempatkan TNI dan Polri sebagai kekuatan utama serta rakyat sebagai kekuatan pendukung (Pasal 30 ayat 2 UUD 1945)."
+        },
+        {
+            q: "12. Wawasan Nusantara berfungsi sebagai pedoman, motivasi, dorongan, serta rambu-rambu dalam menentukan segala kebijaksanaan, keputusan, dan tindakan bagi penyelenggara negara. Hal ini merupakan fungsi Wawasan Nusantara sebagai...",
+            options: ["Wawasan pembangunan", "Wawasan pertahanan", "Konsepsi ketahanan nasional", "Wawasan kewilayahan"],
+            answer: 2,
+            explanation: "Sebagai konsepsi ketahanan nasional, Wawasan Nusantara menjadi pedoman dalam perencanaan pembangunan, pertahanan, dan kebijakan penyelenggaraan negara."
+        },
+        {
+            q: "13. Pelanggaran HAM berat yang meliputi perbuatan yang dilakukan dengan maksud untuk menghancurkan atau memusnahkan seluruh atau sebagian kelompok bangsa, ras, etnis, atau agama disebut...",
+            options: ["Kejahatan terhadap kemanusiaan", "Kejahatan genosida", "Kejahatan perang", "Apartheid"],
+            answer: 1,
+            explanation: "Menurut UU No. 26 Tahun 2000 tentang Pengadilan HAM, kejahatan genosida adalah perbuatan memusnahkan kelompok bangsa, ras, kelompok etnis, atau kelompok agama."
+        },
+        {
+            q: "14. Dalam demokrasi Pancasila, apabila musyawarah untuk mufakat tidak dapat dicapai, maka pengambilan keputusan dilakukan dengan cara...",
+            options: ["Diserahkan kepada ketua rapat", "Penundaan rapat tanpa batas waktu", "Pemungutan suara terbanyak (voting)", "Pembatalan agenda rapat"],
+            answer: 2,
+            explanation: "Demokrasi Pancasila mengutamakan musyawarah mufakat, namun jika tidak tercapai, UUD 1945 membenarkan pengambilan keputusan berdasarkan suara terbanyak (voting)."
+        },
+        {
+            q: "15. Prinsip otonomi daerah yang berarti penyelenggaraan otonomi harus benar-benar sejalan dengan tujuan dan maksud pemberian otonomi untuk memberdayakan daerah adalah prinsip...",
+            options: ["Otonomi luas", "Otonomi nyata", "Otonomi bertanggung jawab", "Dekonsentrasi"],
+            answer: 2,
+            explanation: "Otonomi yang bertanggung jawab berarti penyelenggaraan otonomi daerah harus selaras dengan tujuan meningkatkan kesejahteraan rakyat dan menjaga keutuhan NKRI."
+        },
+        {
+            q: "16. Urusan pemerintahan yang sepenuhnya menjadi kewenangan pemerintah pusat (absolut) meliputi...",
+            options: ["Pendidikan, kesehatan, dan pariwisata", "Pertahanan, keamanan, agama, yustisi, politik luar negeri, dan moneter", "Pertanian, kelautan, dan kehutanan", "Perumahan rakyat dan tata ruang"],
+            answer: 1,
+            explanation: "Berdasarkan UU No. 23 Tahun 2014 tentang Pemerintahan Daerah, 6 urusan pemerintahan absolut pusat adalah politik luar negeri, pertahanan, keamanan, yustisi, moneter/fiskal nasional, dan agama."
+        },
+        {
+            q: "17. Sikap menghormati hak-hak orang lain dan tidak menggunakan hak milik untuk hal-hal yang bersifat pemborosan serta gaya hidup mewah merupakan pengamalan Pancasila sila ke-...",
+            options: ["Dua", "Tiga", "Empat", "Lima"],
+            answer: 3,
+            explanation: "Menghindari sikap pemborosan, gaya hidup mewah, dan menghormati hak orang lain adalah butir pengamalan Sila ke-5 (Keadilan Sosial bagi Seluruh Rakyat Indonesia)."
+        },
+        {
+            q: "18. Batas laut teritorial Indonesia diukur sejauh ... mil laut dari garis pangkal kepulauan.",
+            options: ["3 mil", "12 mil", "24 mil", "200 mil"],
+            answer: 1,
+            explanation: "Sesuai UNCLOS 1982, batas laut teritorial suatu negara adalah 12 mil laut dari garis pangkal pantai/kepulauan, sedangkan 200 mil laut adalah Zona Ekonomi Eksklusif (ZEE)."
+        },
+        {
+            q: "19. Perjanjian internasional yang dilakukan oleh dua negara saja disebut perjanjian...",
+            options: ["Multilateral", "Bilateral", "Regional", "Traktat"],
+            answer: 1,
+            explanation: "Perjanjian bilateral adalah perjanjian yang hanya melibatkan dua subjek hukum internasional (dua negara)."
+        },
+        {
+            q: "20. Sikap yang menganggap budaya daerahnya sendiri paling tinggi dan merendahkan budaya daerah lain disebut...",
+            options: ["Nasionalisme", "Patriotisme", "Etnosentrisme", "Chauvinisme"],
+            answer: 2,
+            explanation: "Etnosentrisme adalah penilaian terhadap kebudayaan lain atas dasar nilai dan standar budaya sendiri yang dianggap lebih superior."
+        },
+        {
+            q: "21. Hak DPR untuk meminta keterangan kepada Pemerintah mengenai kebijakan Pemerintah yang penting dan strategis serta berdampak luas pada kehidupan bermasyarakat dan bernegara disebut hak...",
+            options: ["Angket", "Interpelasi", "Menyatakan pendapat", "Inisiatif"],
+            answer: 1,
+            explanation: "Hak Interpelasi adalah hak meminta keterangan kepada pemerintah; Hak Angket adalah hak melakukan penyelidikan; Hak Menyatakan Pendapat adalah sikap DPR atas kebijakan pemerintah."
+        },
+        {
+            q: "22. Tata urutan peraturan perundang-undangan di Indonesia menurut UU No. 12 Tahun 2011 yang berada tepat di bawah Peraturan Pemerintah (PP) adalah...",
+            options: ["Undang-Undang / Perppu", "Peraturan Presiden (Perpres)", "Peraturan Daerah Provinsi", "Ketetapan MPR"],
+            answer: 1,
+            explanation: "Hierarki UU No. 12/2011: 1) UUD 1945, 2) Tap MPR, 3) UU/Perppu, 4) Peraturan Pemerintah (PP), 5) Peraturan Presiden (Perpres), 6) Perda Provinsi, 7) Perda Kabupaten/Kota."
+        },
+        {
+            q: "23. Kemerdekaan mengemukakan pendapat di muka umum di Indonesia diatur dalam...",
+            options: ["UU No. 9 Tahun 1998", "UU No. 39 Tahun 1999", "UU No. 20 Tahun 2003", "UU No. 11 Tahun 2008"],
+            answer: 0,
+            explanation: "UU No. 9 Tahun 1998 mengatur tentang Kemerdekaan Menyampaikan Pendapat di Muka Umum (seperti unjuk rasa, pawai, rapat umum, dan mimbar bebas)."
+        },
+        {
+            q: "24. Salah satu dampak positif kemajuan IPTEK di bidang politik bagi kehidupan berbangsa dan bernegara adalah...",
+            options: ["Meningkatnya kejahatan siber", "Munculnya gerakan separatisme online", "Meningkatnya transparansi pemerintahan (e-government) dan kontrol publik", "Menurunnya partisipasi pemilih"],
+            answer: 2,
+            explanation: "Kemajuan IPTEK mendorong keterbukaan informasi publik, e-government, dan memudahkan masyarakat mengawasi jalannya pemerintahan secara demokratis."
+        },
+        {
+            q: "25. Sikap selektif terhadap pengaruh kemajuan IPTEK di bidang ekonomi harus berlandaskan pada sistem ekonomi kerakyatan yang diatur dalam UUD NRI Tahun 1945 Pasal...",
+            options: ["Pasal 28", "Pasal 31", "Pasal 33", "Pasal 34"],
+            answer: 2,
+            explanation: "Pasal 33 UUD NRI Tahun 1945 merupakan landasan konstitusional sistem perekonomian nasional yang disusun sebagai usaha bersama berdasar atas asas kekeluargaan."
+        },
+        {
+            q: "26. Lembaga negara yang memiliki wewenang memutus sengketa kewenangan lembaga negara yang kewenangannya diberikan oleh UUD NRI Tahun 1945 adalah...",
+            options: ["Mahkamah Agung", "Mahkamah Konstitusi", "Komisi Yudisial", "Presiden"],
+            answer: 1,
+            explanation: "Pasal 24C ayat (1) UUD 1945 menegaskan bahwa Mahkamah Konstitusi berwenang mengadili pada tingkat pertama dan terakhir yang putusannya bersifat final untuk memutus sengketa kewenangan lembaga negara."
+        },
+        {
+            q: "27. Penegakan hukum yang adil tidak boleh memandang status sosial, jabatan, maupun kekayaan seseorang. Hal ini sesuai dengan prinsip...",
+            options: ["Presumption of innocence", "Equality before the law", "Rule of law", "Supremacy of law"],
+            answer: 1,
+            explanation: "Equality before the law berarti persamaan kedudukan setiap warga negara di hadapan hukum tanpa diskriminasi (sesuai Pasal 27 ayat 1 UUD 1945)."
+        },
+        {
+            q: "28. Faktor pendorong tercapainya integrasi nasional di Indonesia antara lain adalah...",
+            options: ["Wilayah negara yang sangat luas", "Adanya rasa senasib dan seperjuangan akibat sejarah", "Ketimpangan pembangunan antarwilayah", "Kurangnya toleransi antarumat beragama"],
+            answer: 1,
+            explanation: "Faktor sejarah yang menimbulkan rasa senasib dan seperjuangan serta keinginan untuk bersatu (Sumpah Pemuda 1928) adalah pendorong utama integrasi nasional."
+        },
+        {
+            q: "29. Bentuk negara Indonesia berdasarkan Pasal 1 ayat (1) UUD NRI Tahun 1945 adalah Negara Kesatuan yang berbentuk...",
+            options: ["Monarki", "Federal", "Republik", "Serikat"],
+            answer: 2,
+            explanation: "Pasal 1 ayat (1) UUD NRI Tahun 1945 berbunyi: 'Negara Indonesia ialah Negara Kesatuan, yang berbentuk Republik.'"
+        },
+        {
+            q: "30. Berikut ini merupakan contoh kewajiban warga negara Indonesia dalam bidang hukum dan pemerintahan adalah...",
+            options: ["Mendapatkan perlindungan hukum", "Memilih dan dipilih dalam pemilu", "Menaati hukum dan membayar pajak tepat waktu", "Mendapatkan pekerjaan yang layak"],
+            answer: 2,
+            explanation: "Menaati hukum dan pemerintahan (Pasal 27 ayat 1) serta membayar pajak (Pasal 23A) merupakan kewajiban warga negara, sedangkan pilihan lainnya adalah hak warga negara."
+        }
+    ];
+
+    let studentData = {};
+
+    function startQuiz() {
+        const name = document.getElementById('student-name').value.trim();
+        const sClass = document.getElementById('student-class').value;
+        const absen = document.getElementById('student-absen').value.trim();
+
+        if (!name || !absen) {
+            alert("Harap isi Nama Lengkap dan Nomor Absen terlebih dahulu!");
+            return;
+        }
+
+        studentData = { name, sClass, absen };
+        document.getElementById('display-identity').innerText = `${name} (${sClass} - Absen ${absen})`;
+        document.getElementById('intro-section').classList.add('hidden');
+        document.getElementById('quiz-section').classList.remove('hidden');
+        renderQuestions();
+    }
+
+    function renderQuestions() {
+        const form = document.getElementById('quiz-form');
+        let html = '';
+        questions.forEach((item, index) => {
+            html += `<div class="question-box">
+                <div class="question-title">${item.q}</div>
+                <div class="options">`;
+            item.options.forEach((opt, optIdx) => {
+                const letter = String.fromCharCode(65 + optIdx);
+                html += `<label>
+                    <input type="radio" name="q${index}" value="${optIdx}" onchange="updateProgress()">
+                    <strong>${letter}.</strong> ${opt}
+                </label>`;
+            });
+            html += `</div></div>`;
+        });
+        form.innerHTML = html;
+    }
+
+    function updateProgress() {
+        let answered = 0;
+        questions.forEach((_, index) => {
+            if (document.querySelector(`input[name="q${index}"]:checked`)) {
+                answered++;
+            }
+        });
+        const percent = Math.round((answered / questions.length) * 100);
+        document.getElementById('progress-text').innerText = `Terjawab: ${answered} / ${questions.length}`;
+        document.getElementById('progress-fill').style.width = `${percent}%`;
+    }
+
+    async function submitQuiz() {
+        let answered = 0;
+        questions.forEach((_, index) => {
+            if (document.querySelector(`input[name="q${index}"]:checked`)) answered++;
+        });
+
+        if (answered < questions.length) {
+            const confirmSubmit = confirm(`Anda baru menjawab ${answered} dari ${questions.length} soal. Yakin ingin mengumpulkan sekarang?`);
+            if (!confirmSubmit) return;
+        }
+
+        let correctCount = 0;
+        let reviewHTML = '';
+        let summaryForEmail = [];
+
+        questions.forEach((item, index) => {
+            const selected = document.querySelector(`input[name="q${index}"]:checked`);
+            const userAns = selected ? parseInt(selected.value) : -1;
+            const isCorrect = userAns === item.answer;
+
+            if (isCorrect) correctCount++;
+
+            const userAnsText = userAns !== -1 
+                ? `${String.fromCharCode(65 + userAns)}. ${item.options[userAns]}` 
+                : "Tidak dijawab";
+            const correctAnsText = `${String.fromCharCode(65 + item.answer)}. ${item.options[item.answer]}`;
+
+            summaryForEmail.push(`Soal ${index + 1}: ${isCorrect ? 'BENAR' : 'SALAH'} (Jawab: ${userAns !== -1 ? String.fromCharCode(65 + userAns) : '-'})`);
+
+            reviewHTML += `
+                <div class="review-item ${isCorrect ? 'review-correct' : 'review-wrong'}">
+                    <div><strong>${item.q}</strong></div>
+                    <div style="margin-top:6px;">Jawaban Anda: <strong>${userAnsText}</strong> ${isCorrect ? '✅' : '❌'}</div>
+                    ${!isCorrect ? `<div>Kunci Jawaban: <strong>${correctAnsText}</strong></div>` : ''}
+                    <div class="explanation"><strong>Pembahasan:</strong> ${item.explanation}</div>
+                </div>
+            `;
+        });
+
+        const score = Math.round((correctCount / questions.length) * 100);
+
+        document.getElementById('quiz-section').classList.add('hidden');
+        document.getElementById('result-section').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('score-detail').innerText = `Benar: ${correctCount} | Salah: ${questions.length - correctCount} dari ${questions.length} Soal`;
+        document.getElementById('review-container').innerHTML = reviewHTML;
+        window.scrollTo(0, 0);
+
+        // Kirim hasil ke email guru via Formspree
+        sendEmailResult(score, correctCount, summaryForEmail.join(' | '));
+    }
+
+    async function sendEmailResult(score, correctCount, detailSummary) {
+        const statusEl = document.getElementById('email-status');
+        
+        if (FORMSPREE_ENDPOINT.includes("GANTI_DENGAN_ENDPOINT")) {
+            statusEl.style.background = "#fef3c7";
+            statusEl.style.color = "#92400e";
+            statusEl.innerText = "⚠️ Pengiriman email belum aktif (Endpoint Formspree belum diisi di kode).";
+            return;
+        }
+
+        try {
+            const response = await fetch(FORMSPREE_ENDPOINT, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({
+                    _subject: `Hasil Asesmen PPKn - ${studentData.name} (${studentData.sClass})`,
+                    Nama_Siswa: studentData.name,
+                    Kelas: studentData.sClass,
+                    Nomor_Absen: studentData.absen,
+                    Nilai_Akhir: score,
+                    Jumlah_Benar: `${correctCount} dari 30`,
+                    Rincian_Jawaban: detailSummary
+                })
+            });
+
+            if (response.ok) {
+                statusEl.style.background = "#dcfce7";
+                statusEl.style.color = "#15803d";
+                statusEl.innerText = "✅ Hasil nilai dan rincian jawaban berhasil terkirim ke email guru!";
+            } else {
+                throw new Error("Gagal mengirim");
+            }
+        } catch (error) {
+            statusEl.style.background = "#fee2e2";
+            statusEl.style.color = "#b91c1c";
+            statusEl.innerText = "❌ Gagal mengirim ke email guru. Silakan screenshot halaman nilai ini dan kirim manual.";
+        }
+    }
+</script>
+
+</body>
+</html>
